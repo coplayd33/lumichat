@@ -19,7 +19,7 @@ function DownloadCard({ icon: Icon, title, text, action }: {
   );
 }
 
-function DownloadPage() {
+export function DownloadPage() {
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-5 py-6">
       <header className="flex items-center justify-between">
