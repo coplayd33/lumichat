@@ -15,7 +15,11 @@ export const meQuery = queryOptions({
       supabase.from("user_roles").select("role").eq("user_id", auth.user.id),
     ]);
     if (error) throw error;
-    return { profile, email: auth.user.email ?? "", isAdmin: (roles ?? []).some((r) => r.role === "admin") };
+    return {
+      profile,
+      email: auth.user.email ?? "",
+      isAdmin: (roles ?? []).some((r) => r.role === "admin"),
+    };
   },
 });
 
@@ -33,16 +37,35 @@ export type ConversationSummary = {
 
 export async function fetchConversations(meId: string): Promise<ConversationSummary[]> {
   const { data: mine, error } = await supabase
-    .from("conversation_members").select("conversation_id, last_read_at").eq("user_id", meId);
+    .from("conversation_members")
+    .select("conversation_id, last_read_at")
+    .eq("user_id", meId);
   if (error) throw error;
   const ids = (mine ?? []).map((m) => m.conversation_id);
   if (!ids.length) return [];
-  const [{ data: convs }, { data: members }, { data: msgs }] = await Promise.all([
-    supabase.from("conversations").select("*").in("id", ids).order("last_message_at", { ascending: false }),
-    supabase.from("conversation_members").select("conversation_id, user_id, role, last_read_at, profile:profiles(*)").in("conversation_id", ids),
-    supabase.from("messages").select("conversation_id, content, sender_id, created_at, is_deleted")
-      .in("conversation_id", ids).order("created_at", { ascending: false }).limit(500),
+  const [conversationsResult, membersResult, messagesResult] = await Promise.all([
+    supabase
+      .from("conversations")
+      .select("*")
+      .in("id", ids)
+      .order("last_message_at", { ascending: false }),
+    supabase
+      .from("conversation_members")
+      .select("conversation_id, user_id, role, last_read_at, profile:profiles(*)")
+      .in("conversation_id", ids),
+    supabase
+      .from("messages")
+      .select("conversation_id, content, sender_id, created_at, is_deleted")
+      .in("conversation_id", ids)
+      .order("created_at", { ascending: false })
+      .limit(500),
   ]);
+  if (conversationsResult.error) throw conversationsResult.error;
+  if (membersResult.error) throw membersResult.error;
+  if (messagesResult.error) throw messagesResult.error;
+  const { data: convs } = conversationsResult;
+  const { data: members } = membersResult;
+  const { data: msgs } = messagesResult;
   return (convs ?? []).map((c) => {
     const mem = (members ?? []).filter((m) => m.conversation_id === c.id);
     const other = c.is_group ? null : (mem.find((m) => m.user_id !== meId)?.profile ?? null);
@@ -52,13 +75,18 @@ export async function fetchConversations(meId: string): Promise<ConversationSumm
     return {
       id: c.id,
       is_group: c.is_group,
-      title: c.is_group ? (c.name ?? "Group") : (other?.display_name || other?.username || "Chat"),
+      title: c.is_group ? (c.name ?? "Group") : other?.display_name || other?.username || "Chat",
       avatar_url: c.is_group ? c.avatar_url : (other?.avatar_url ?? null),
       other,
       last_message_at: c.last_message_at,
       last_text: last ? (last.is_deleted ? "Message deleted" : last.content) : "No messages yet",
       unread: cm.filter((m) => m.sender_id !== meId && m.created_at > readAt).length,
-      members: mem.map((m) => ({ user_id: m.user_id, role: m.role, last_read_at: m.last_read_at, profile: m.profile })),
+      members: mem.map((m) => ({
+        user_id: m.user_id,
+        role: m.role,
+        last_read_at: m.last_read_at,
+        profile: m.profile,
+      })),
     };
   });
 }
@@ -66,6 +94,7 @@ export async function fetchConversations(meId: string): Promise<ConversationSumm
 export function formatTime(iso: string) {
   const d = new Date(iso);
   const now = new Date();
-  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString())
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }

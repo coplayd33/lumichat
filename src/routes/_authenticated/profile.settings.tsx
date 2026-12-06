@@ -53,7 +53,7 @@ function SettingsPage() {
 
   async function deleteAccount() {
     if (!window.confirm("Delete your LUMI CHAT account? This action cannot be undone.")) return;
-    toast.error("Secure account deletion requires a Lovable/Supabase server-side deletion function.");
+    toast.error("Secure account deletion requires a server-side deletion function.");
   }
 
   return (

@@ -57,6 +57,15 @@ const installSteps = {
 } as const;
 
 type InstallPlatform = keyof typeof installSteps;
+const INSTALLED_STORAGE_KEY = "lumi-pwa-installed";
+
+function isAppInstalled() {
+  return (
+    localStorage.getItem(INSTALLED_STORAGE_KEY) === "true" ||
+    window.matchMedia("(display-mode: standalone)").matches ||
+    ("standalone" in navigator && navigator.standalone === true)
+  );
+}
 
 export function DownloadPage() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
@@ -66,22 +75,43 @@ export function DownloadPage() {
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
+    const alreadyInstalled = isAppInstalled();
+    setInstalled(alreadyInstalled);
+    if (alreadyInstalled) {
+      clearDeferredInstallPrompt();
+      setInstallPrompt(null);
+    }
+
     const onInstallPromptAvailable = () => setInstallPrompt(getDeferredInstallPrompt());
     const onAppInstalled = () => {
       setInstalled(true);
       setInstallPrompt(null);
+      setActiveInstructions(null);
+      localStorage.setItem(INSTALLED_STORAGE_KEY, "true");
       clearDeferredInstallPrompt();
     };
 
     window.addEventListener(INSTALL_PROMPT_AVAILABLE, onInstallPromptAvailable);
     window.addEventListener("appinstalled", onAppInstalled);
+    const onDisplayModeChange = (event: MediaQueryListEvent) => {
+      if (!event.matches) return;
+      setInstalled(true);
+      setActiveInstructions(null);
+      localStorage.setItem(INSTALLED_STORAGE_KEY, "true");
+      clearDeferredInstallPrompt();
+      setInstallPrompt(null);
+    };
+    const displayMode = window.matchMedia("(display-mode: standalone)");
+    displayMode.addEventListener("change", onDisplayModeChange);
     return () => {
       window.removeEventListener(INSTALL_PROMPT_AVAILABLE, onInstallPromptAvailable);
       window.removeEventListener("appinstalled", onAppInstalled);
+      displayMode.removeEventListener("change", onDisplayModeChange);
     };
   }, []);
 
   const installOrShowSteps = async (platform: InstallPlatform) => {
+    if (installed) return;
     setActiveInstructions(platform);
     if (!installPrompt) return;
 
@@ -90,9 +120,21 @@ export function DownloadPage() {
 
     await prompt.prompt();
     const choice = await prompt.userChoice;
-    if (choice.outcome === "accepted") setInstalled(true);
+    if (choice.outcome === "accepted") {
+      setInstalled(true);
+      setActiveInstructions(null);
+      localStorage.setItem(INSTALLED_STORAGE_KEY, "true");
+    }
     clearDeferredInstallPrompt();
     setInstallPrompt(null);
+  };
+
+  const confirmInstalled = () => {
+    localStorage.setItem(INSTALLED_STORAGE_KEY, "true");
+    clearDeferredInstallPrompt();
+    setInstallPrompt(null);
+    setInstalled(true);
+    setActiveInstructions(null);
   };
 
   const installAction = (platform: InstallPlatform) => (
@@ -102,7 +144,7 @@ export function DownloadPage() {
       className="glass-btn inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold"
     >
       <Download className="size-4" />
-      {installed ? "App installed" : installPrompt ? "Install Lumi Chat" : "View install steps"}
+      {installed ? "App installed" : installPrompt ? "Install Lumi Chat" : "How to install"}
     </button>
   );
 
@@ -122,14 +164,21 @@ export function DownloadPage() {
 
       <section className="py-14 text-center">
         <p className="glass inline-flex rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-          Choose your platform
+          {installed ? "Ready to chat" : "Browser install"}
         </p>
         <h1 className="mt-5 font-display text-5xl font-semibold">
-          Download <span className="text-accent">Lumi Chat</span>
+          {installed ? (
+            "Lumi Chat is installed"
+          ) : (
+            <>
+              Install <span className="text-accent">Lumi Chat</span>
+            </>
+          )}
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-          Lumi works across browsers and devices. Download options appear only when a real package
-          is published.
+          {installed
+            ? "Open Lumi Chat from your Home Screen or app launcher. You can also keep chatting in your browser."
+            : "There is no separate APK, app-store app, or desktop installer yet. Open Lumi in your browser, or install this PWA on supported devices without downloading a separate file."}
         </p>
       </section>
 
@@ -147,36 +196,40 @@ export function DownloadPage() {
             </Link>
           }
         />
-        <DownloadCard
-          icon={Smartphone}
-          title="Android phones & tablets"
-          text="Install Lumi from a supported browser. APK and Google Play options will appear when officially published."
-          action={installAction("android")}
-        />
-        <DownloadCard
-          icon={Tablet}
-          title="iPhone & iPad"
-          text="Add Lumi to your Home Screen from Safari. App Store distribution will be linked after publication."
-          action={installAction("ios")}
-        />
-        <DownloadCard
-          icon={Monitor}
-          title="Windows"
-          text="Install the PWA in Chrome or Edge. Signed desktop installers are not available yet."
-          action={installAction("windows")}
-        />
-        <DownloadCard
-          icon={Monitor}
-          title="macOS"
-          text="Add the PWA to your Dock in Safari or install it in Chrome. Signed desktop apps are not available yet."
-          action={installAction("macos")}
-        />
-        <DownloadCard
-          icon={Monitor}
-          title="Linux"
-          text="Install the PWA in a supported Chromium-based browser. Native Linux packages are not available yet."
-          action={installAction("linux")}
-        />
+        {!installed && (
+          <>
+            <DownloadCard
+              icon={Smartphone}
+              title="Android phones & tablets"
+              text="Install Lumi from a supported browser. APK and Google Play options will appear when officially published."
+              action={installAction("android")}
+            />
+            <DownloadCard
+              icon={Tablet}
+              title="iPhone & iPad"
+              text="Add Lumi to your Home Screen from Safari. App Store distribution will be linked after publication."
+              action={installAction("ios")}
+            />
+            <DownloadCard
+              icon={Monitor}
+              title="Windows"
+              text="Install the PWA in Chrome or Edge. Signed desktop installers are not available yet."
+              action={installAction("windows")}
+            />
+            <DownloadCard
+              icon={Monitor}
+              title="macOS"
+              text="Add the PWA to your Dock in Safari or install it in Chrome. Signed desktop apps are not available yet."
+              action={installAction("macos")}
+            />
+            <DownloadCard
+              icon={Monitor}
+              title="Linux"
+              text="Install the PWA in a supported Chromium-based browser. Native Linux packages are not available yet."
+              action={installAction("linux")}
+            />
+          </>
+        )}
       </section>
 
       {activeInstructions && (
@@ -199,12 +252,21 @@ export function DownloadPage() {
                 {installSteps[activeInstructions]}
               </p>
             </div>
+          </div>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
             <button
               type="button"
               onClick={() => setActiveInstructions(null)}
-              className="glass-btn rounded-full px-3 py-1.5 text-sm"
+              className="glass-btn rounded-full px-4 py-2 text-sm"
             >
               Close
+            </button>
+            <button
+              type="button"
+              onClick={confirmInstalled}
+              className="glow-primary rounded-full px-4 py-2 text-sm font-semibold"
+            >
+              I have installed it
             </button>
           </div>
         </section>
