@@ -113,8 +113,8 @@ function Shell() {
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder="Search chats"
-              aria-label="Search chats"
+              placeholder="Search chats or users"
+              aria-label="Search chats or users"
               className="w-full bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
             />
           </label>

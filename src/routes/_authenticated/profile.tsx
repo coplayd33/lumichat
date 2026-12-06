@@ -109,6 +109,11 @@ function ProfilePage() {
         <div className="relative h-44 overflow-hidden md:h-56">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,oklch(0.78_0.14_215/0.55),transparent_30%),radial-gradient(circle_at_75%_80%,oklch(0.68_0.19_250/0.55),transparent_34%),linear-gradient(135deg,#13284f,#173d72)]" />
           <div className="absolute inset-0 bg-[linear-gradient(110deg,transparent_20%,rgba(255,255,255,.12)_45%,transparent_70%)] opacity-60" />
+          <div className="absolute inset-0">
+            {bannerUrl
+              ? <img src={bannerUrl} alt="Profile banner" className="h-full w-full object-cover" />
+              : <div className="h-full w-full animate-pulse rounded-xl bg-muted" />}
+          </div>
         </div>
         <div className="relative px-5 pb-6 md:px-8">
           <div className="-mt-14 flex flex-wrap items-end justify-between gap-4">
