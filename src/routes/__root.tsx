@@ -140,6 +140,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   useEffect(() => {
+    document.documentElement.dataset.lumiTheme = localStorage.getItem("lumi-theme") || "Midnight black";
+    const language = localStorage.getItem("lumi-language") || "English";
+    document.documentElement.lang = language === "ភាសាខ្មែរ" ? "km" : language === "Chinese" ? "zh" : "en";
+
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();

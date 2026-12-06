@@ -42,7 +42,7 @@ function SettingsPage() {
   const qc = useQueryClient();
   const { data: me } = useSuspenseQuery(meQuery);
   const [language, setLanguage] = useState(() => localStorage.getItem("lumi-language") || "English");
-  const [appearance, setAppearance] = useState(() => localStorage.getItem("lumi-appearance") || "Premium navy");
+  const [theme, setTheme] = useState(() => localStorage.getItem("lumi-theme") || "Midnight black");
 
   async function logout() {
     await qc.cancelQueries(); qc.clear();
@@ -54,6 +54,20 @@ function SettingsPage() {
   async function deleteAccount() {
     if (!window.confirm("Delete your LUMI CHAT account? This action cannot be undone.")) return;
     toast.error("Secure account deletion requires a server-side deletion function.");
+  }
+
+  function applyTheme(next: string) {
+    setTheme(next);
+    localStorage.setItem("lumi-theme", next);
+    document.documentElement.dataset.lumiTheme = next;
+    toast.success("Theme updated.");
+  }
+
+  function applyLanguage(next: string) {
+    setLanguage(next);
+    localStorage.setItem("lumi-language", next);
+    document.documentElement.lang = next === "ភាសាខ្មែរ" ? "km" : next === "Chinese" ? "zh" : "en";
+    toast.success("Language preference saved.");
   }
 
   return (
@@ -83,13 +97,13 @@ function SettingsPage() {
 
       <section className="glass mt-4 grid gap-4 rounded-[2rem] p-5 sm:grid-cols-2">
         <label className="block text-sm font-semibold"><span className="mb-2 flex items-center gap-2"><Languages className="size-4 text-accent" /> Language</span>
-          <select value={language} onChange={(e) => { setLanguage(e.target.value); localStorage.setItem("lumi-language", e.target.value); toast.success("Language preference saved."); }} className="glass w-full rounded-2xl px-4 py-3">
+          <select value={language} onChange={(e) => applyLanguage(e.target.value)} className="glass w-full rounded-2xl px-4 py-3">
             <option>English</option><option>ភាសាខ្មែរ</option><option>Chinese</option>
           </select>
         </label>
-        <label className="block text-sm font-semibold"><span className="mb-2 flex items-center gap-2"><MonitorCog className="size-4 text-accent" /> Appearance</span>
-          <select value={appearance} onChange={(e) => { setAppearance(e.target.value); localStorage.setItem("lumi-appearance", e.target.value); toast.success("Appearance preference saved."); }} className="glass w-full rounded-2xl px-4 py-3">
-            <option>Premium navy</option><option>Midnight blue</option><option>System</option>
+        <label className="block text-sm font-semibold"><span className="mb-2 flex items-center gap-2"><MonitorCog className="size-4 text-accent" /> Background theme</span>
+          <select value={theme} onChange={(e) => applyTheme(e.target.value)} className="glass w-full rounded-2xl px-4 py-3">
+            <option>Midnight black</option><option>Pure white</option><option>Cherry red</option><option>Blue glass</option><option>Pink flower</option><option>Khmer blue flower</option>
           </select>
         </label>
       </section>

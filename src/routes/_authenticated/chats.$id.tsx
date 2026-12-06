@@ -510,6 +510,22 @@ function Conversation() {
                 {emoji}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => addEmoji("[sticker:cheerful-bird]")}
+              aria-label="Add cheerful bird sticker"
+              className="rounded-lg p-1 hover:bg-secondary"
+            >
+              <img src="/stickers/cheerful-bird.png" alt="Cheerful bird sticker" className="mx-auto size-10 object-contain" />
+            </button>
+            <button
+              type="button"
+              onClick={() => addEmoji("[sticker:triumphant-chick]")}
+              aria-label="Add triumphant chick sticker"
+              className="rounded-lg p-1 hover:bg-secondary"
+            >
+              <img src="/stickers/triumphant-chick.png" alt="Triumphant chick sticker" className="mx-auto size-10 object-contain" />
+            </button>
           </div>
         )}
         <div className="flex items-end gap-2">
@@ -581,4 +597,24 @@ function Conversation() {
       )}
     </>
   );
+}
+
+function parseMessageContent(content: string) {
+  const stickerRegex = /\[sticker:([^\]]+)\]/g;
+  const parts = content.split(stickerRegex).map((part) => part.trim()).filter(Boolean);
+  return parts.map((part, index) => {
+    if (part.startsWith("sticker:")) {
+      const stickerName = part.split(":")[1];
+      return (
+        <img
+          key={index}
+          src={`/stickers/${stickerName}.png`}
+          alt=""
+          className="inline-block h-6 w-6 shrink-0"
+          loading="lazy"
+        />
+      );
+    }
+    return part;
+  });
 }

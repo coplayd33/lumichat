@@ -24,10 +24,13 @@ function ProfilePage() {
   const p = me.profile;
   const qc = useQueryClient();
   const avatarInput = useRef<HTMLInputElement>(null);
+  const bannerInput = useRef<HTMLInputElement>(null);
   const [username, setUsername] = useState(p.username);
   const [displayName, setDisplayName] = useState(p.display_name);
   const [bio, setBio] = useState(p.bio);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [bannerUrl, setBannerUrl] = useState(() => localStorage.getItem(`lumi-banner-${p.id}`) || "");
+  const [uploadingBanner, setUploadingBanner] = useState(false);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -60,6 +63,35 @@ function ProfilePage() {
       toast.error(error instanceof Error ? error.message : "Couldn't upload profile picture.");
     } finally {
       setUploadingAvatar(false);
+    }
+  }
+
+  async function uploadBanner(file: File) {
+    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+      toast.error("Choose an image or video banner.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Banner must be 10 MB or smaller.");
+      return;
+    }
+    setUploadingBanner(true);
+    try {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const path = `${p.id}/banner.${ext}`;
+      const { error: uploadError } = await supabase.storage.from("avatars").upload(path, file, {
+        upsert: true,
+        contentType: file.type,
+      });
+      if (uploadError) throw uploadError;
+      const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+      localStorage.setItem(`lumi-banner-${p.id}`, data.publicUrl);
+      setBannerUrl(data.publicUrl);
+      toast.success("Profile banner updated.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't upload banner.");
+    } finally {
+      setUploadingBanner(false);
     }
   }
 
