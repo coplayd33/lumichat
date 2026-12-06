@@ -155,6 +155,12 @@ function RootComponent() {
     if ("serviceWorker" in navigator) {
       void navigator.serviceWorker
         .register("/sw.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then((registration) => {
+          if (registration.waiting) {
+            registration.waiting.postMessage({ type: "SKIP_WAITING" });
+          }
+        })
         .catch((error) => console.error("Service worker registration failed", error));
     }
     return () => {

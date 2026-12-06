@@ -1,4 +1,4 @@
-const CACHE = 'lumi-chat-v2';
+const CACHE = 'lumi-chat-v3';
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (event) => {
@@ -32,4 +32,10 @@ self.addEventListener('fetch', (event) => {
         return (await cache.match(event.request)) || (await cache.match(OFFLINE));
       }),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
