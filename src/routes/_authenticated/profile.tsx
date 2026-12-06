@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
 });
 
-const USERNAME_RE = /^[a-z0-9_]{3,24}$/;
+const USERNAME_RE = /^[a-zA-Z0-9_]{3,24}$/;
 
 function ProfilePage() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -31,6 +31,7 @@ function ProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [bannerUrl, setBannerUrl] = useState(() => localStorage.getItem(`lumi-banner-${p.id}`) || "");
   const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [coinBalance, setCoinBalance] = useState(0);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -131,6 +132,13 @@ function ProfilePage() {
               {p.is_verified && <span className="inline-flex items-center gap-1 text-verified"><ShieldCheck className="size-3.5" /> Verified account</span>}
             </div>
           </div>
+
+          <div className="mt-4 flex flex-wrap gap-4">
+            <div className="glass flex-1 rounded-2xl p-4 text-center">
+              <p className="text-3xl font-bold">{coinBalance}</p>
+              <p className="mt-1 text-sm text-muted-foreground">Lumi Coins</p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -160,6 +168,15 @@ function ProfilePage() {
             <p className="mt-3 text-sm text-muted-foreground">Your photo and video posts will appear here.</p>
           </div>
         </section>
+      </div>
+
+      <div className="mt-8 grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <aside className="glass h-fit rounded-[2rem] p-5">
+          <h2 className="font-display text-xl font-semibold">Lumi Gift Shop</h2>
+          <div className="mt-4 space-y-3">
+            <p className="text-sm text-muted-foreground">Purchase Lumi merchandise and gifts.</p>
+          </div>
+        </aside>
       </div>
     </main>
   );

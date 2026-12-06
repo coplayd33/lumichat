@@ -44,6 +44,7 @@ function Conversation() {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [giftBurst, setGiftBurst] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const voiceChunksRef = useRef<Blob[]>([]);
@@ -595,6 +596,17 @@ function Conversation() {
       {conv.is_group && (
         <GroupInfoDialog open={infoOpen} onOpenChange={setInfoOpen} conv={conv} meId={meId} />
       )}
+      {giftBurst && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+          <div className="animate-gift-burst">
+            <img
+              src="/stickers/gift-burst.png"
+              alt="Gift Burst"
+              className="w-32 h-32 object-contain"
+            />
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -617,4 +629,26 @@ function parseMessageContent(content: string) {
     }
     return part;
   });
+}
+
+function GiftMessage({ content }: { content: string }) {
+  const parts = useMemo(() => parseMessageContent(content), [content]);
+  return (
+    <div className="flex flex-wrap gap-1">
+      {parts.map((part, index) =>
+        typeof part === "string" ? (
+          <span key={index}>{part}</span>
+        ) : (
+          <div
+            key={index}
+            className="relative inline-block overflow-hidden rounded-lg"
+            style={{ width: "fit-content", height: "fit-content" }}
+          >
+            {part}
+            <div className="absolute inset-0 animate-gift-burst pointer-events-none" />
+          </div>
+        ),
+      )}
+    </div>
+  );
 }

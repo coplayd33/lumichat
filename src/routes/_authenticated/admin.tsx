@@ -23,6 +23,9 @@ type Flag = "is_verified" | "is_premium" | "is_suspended";
 function AdminPage() {
   const qc = useQueryClient();
   const [term, setTerm] = useState("");
+  const [giftName, setGiftName] = useState("");
+  const [giftPrice, setGiftPrice] = useState(10);
+  const [giftCode, setGiftCode] = useState("");
   const { data: stats } = useQuery({
     queryKey: ["admin-stats"],
     queryFn: async () => {
@@ -52,6 +55,17 @@ function AdminPage() {
   async function toggle(u: Profile, flag: Flag, value: boolean) {
     const { error } = await supabase.from("profiles").update(flag === "is_verified" ? { is_verified: value } : flag === "is_premium" ? { is_premium: value } : { is_suspended: value }).eq("id", u.id);
     if (error) toast.error("Change wasn't saved."); else void qc.invalidateQueries({ queryKey: ["admin-users"] });
+  }
+
+  function addGift() {
+    if (!giftName.trim()) { toast.error("Enter gift name."); return; }
+    if (!Number.isFinite(giftPrice) || giftPrice < 1) { toast.error("Enter valid coin price."); return; }
+    const code = giftCode.trim() || `gift-${Date.now().toString(36)}`;
+    const gifts = JSON.parse(localStorage.getItem("lumi-admin-gifts") || "[]") as Array<{name:string;price:number;code:string}>;
+    gifts.push({ name: giftName.trim(), price: giftPrice, code });
+    localStorage.setItem("lumi-admin-gifts", JSON.stringify(gifts));
+    setGiftName(""); setGiftPrice(10); setGiftCode("");
+    toast.success("Gift added locally.");
   }
 
   return (
@@ -96,6 +110,31 @@ function AdminPage() {
                       <Switch checked={u[f]} onCheckedChange={(v) => toggle(u, f, v)} aria-label={`${f.replace("is_", "")} @${u.username}`} />
                     </td>
                   ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="glass mt-5 rounded-[2rem] p-4">
+        <h2 className="font-display text-lg font-semibold">Local Gifts</h2>
+        <div className="mt-2 grid gap-4 sm:grid-cols-3">
+          <input value={giftName} onChange={(e) => setGiftName(e.target.value)} placeholder="Gift name" className="glass p-3 text-sm rounded-full" />
+          <input type="number" value={giftPrice} onChange={(e) => setGiftPrice(Number(e.target.value))} placeholder="Coin price" className="glass p-3 text-sm rounded-full" />
+          <input value={giftCode} onChange={(e) => setGiftCode(e.target.value)} placeholder="Gift code (optional)" className="glass p-3 text-sm rounded-full" />
+        </div>
+        <button onClick={addGift} className="glass-btn mt-4 rounded-full px-4 py-2 text-sm">Add Gift</button>
+        <div className="mt-4 max-h-60 overflow-y-auto rounded-lg border border-border">
+          <table className="w-full text-sm">
+            <thead className="text-left text-muted-foreground">
+              <tr><th className="p-2">Name</th><th className="p-2">Price</th><th className="p-2">Code</th></tr>
+            </thead>
+            <tbody>
+              {(JSON.parse(localStorage.getItem("lumi-admin-gifts") || "[]") as Array<{name:string;price:number;code:string}>).map((g, i) => (
+                <tr key={i} className="border-t border-border">
+                  <td className="p-2">{g.name}</td>
+                  <td className="p-2">{g.price}</td>
+                  <td className="p-2">{g.code}</td>
                 </tr>
               ))}
             </tbody>
