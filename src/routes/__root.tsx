@@ -68,6 +68,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             Go home
           </a>
         </div>
+        <p className="mt-2 break-words text-xs text-destructive">
+          {error instanceof Error ? error.message : "Unknown application error"}
+        </p>
       </div>
     </div>
   );
