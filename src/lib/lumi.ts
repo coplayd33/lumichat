@@ -15,31 +15,26 @@ export const meQuery = queryOptions({
       supabase.from("user_roles").select("role").eq("user_id", auth.user.id),
     ]);
     if (error) {
-      if (error.code === "PGRST116") {
-        const uid = auth.user.id;
-        const base =
-          (auth.user.email?.split("@")[0] || "lumiuser")
-            .toLowerCase()
-            .replace(/[^a-z0-9_]/g, "")
-            .slice(0, 18) || "lumiuser";
-        await supabase.from("profiles").upsert({
-          id: uid,
+      const base = (auth.user.email?.split("@")[0] || "lumiuser")
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "")
+        .slice(0, 18) || "lumiuser";
+      return {
+        profile: {
+          id: auth.user.id,
           username: base.length >= 3 ? base : `${base}user`,
           display_name: auth.user.user_metadata?.full_name || auth.user.user_metadata?.name || base,
           avatar_url: auth.user.user_metadata?.avatar_url || null,
-        });
-        const retry = await supabase.from("profiles").select("*").eq("id", uid).single();
-        if (retry.error) throw retry.error;
-        if (retry.data) {
-          const roles = await supabase.from("user_roles").select("role").eq("user_id", uid);
-          return {
-            profile: retry.data,
-            email: auth.user.email ?? "",
-            isAdmin: (roles.data ?? []).some((r) => r.role === "admin"),
-          };
-        }
-      }
-      throw error;
+          bio: "",
+          is_verified: false,
+          is_premium: false,
+          is_suspended: false,
+          last_seen_at: new Date().toISOString(),
+          created_at: auth.user.created_at || new Date().toISOString(),
+        },
+        email: auth.user.email ?? "",
+        isAdmin: false,
+      };
     }
     return {
       profile,
